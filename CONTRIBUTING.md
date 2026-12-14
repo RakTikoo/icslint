@@ -1,20 +1,23 @@
-# Contributing
+# Contributing to icslint
 
-Thanks for looking at icslint. Issues and pull requests are welcome.
+## Refreshing the Windows Timezone Name List (Rule T03)
 
-## Before you start
+Rule T03 uses a pinned list of Windows timezone names to issue a warning when a timezone identifier in an iCalendar file uses a Windows timezone name (such as `Eastern Standard Time`) but no corresponding `VTIMEZONE` component defines it in the file.
 
-- For a starter issue, claim it with a comment first, so two people do not build the same thing.
-- Keep each change small and focused on one issue.
+### Refresh Procedure
 
-## Running the tests
+To update the pinned list of Windows timezone names:
 
-```console
-python3 run_tests.py
-```
+1. **Locate the source file**: Obtain the Unicode CLDR `common/supplemental/windowsZones.xml` file from the official Unicode CLDR release (the pinned list was originally taken from CLDR 46).
+2. **Extract the entries**: Extract the exact `mapZone` entries where `territory="001"` only. Do not include entries for other territories or other mapping files.
+3. **Locate the pinned list**: Open `icslint/core.py`, where the pinned Windows timezone names set and its pin date live.
+4. **Update the list and pin date**: Replace the existing entries in the pinned set with the newly extracted `type` attributes from the `territory="001"` `mapZone` elements, and update the pin date comment in `icslint/core.py` to the refresh date.
 
-The full suite (36 tests, stdlib `unittest`, no dependencies) must pass before a pull request is reviewed. Two bars are absolute: the valid corpus must still produce zero findings (a conforming file is silent — that is the tested guarantee), and every rule needs a source: an RFC 5545 section, or a named, dated importer source labelled "Importer behaviour". The two are never blended. The stated non-goals are not bugs: no recurrence expansion, and no DST/VTIMEZONE transition semantics. If your change alters the CLI or its output, update the README in the same pull request — and SKILL.md too, if install, commands, flags, exit codes or output wording changed.
+### Important Design Principles
 
-## Pull requests
-
-- Say what you changed, how you tested it, and which source each new rule cites.
+- **Offline Operation**: The list is **never** fetched at run time. The tool works fully offline with zero dependencies. Refreshing is strictly a manual, reviewed change, never a network call.
+- **Worked Example**: If a future CLDR release adds a new timezone name—for example, `Example Standard Time`—the change consists of:
+  - Adding one new entry (`"Example Standard Time"`) to the pinned set in `icslint/core.py`.
+  - Updating the pin date comment in `icslint/core.py` to the date of the refresh.
+  - Making no other code changes.
+  - A TZID using `Example Standard Time` with no `VTIMEZONE` will then correctly trigger the Windows-name wording of the T03 warning, while the same name defined by an in-file `VTIMEZONE` will remain silent.
