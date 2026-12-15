@@ -5,7 +5,7 @@ The oracle is DESIGN.md's rule list: one violating fixture per rule
 valid corpus of real-world-shaped files (each must produce ZERO
 findings — false positives are the mortal sin of a linter), the
 anti-rules pinned individually, and the CLI contract (exit codes,
---strict, --format json, folder scanning, no tracebacks).
+--strict, JSON and SARIF output, folder scanning, no tracebacks).
 """
 
 import errno
@@ -16,6 +16,7 @@ import os
 import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
+from pathlib import Path
 from unittest.mock import patch
 
 from icslint.cli import main
@@ -423,6 +424,66 @@ class TestCli(unittest.TestCase):
             self.assertIn("source", f)
             self.assertIn("source_type", f)
             self.assertIn("component", f)
+
+    def test_sarif_format(self):
+        path = os.path.join(EXAMPLES, "broken.ics")
+        args = ["check", path, "--format"]
+        root = Path(ROOT).resolve()
+        with patch("icslint.cli.Path.cwd", return_value=root):
+            code, out, err = _run_cli([*args, "sarif"])
+        self.assertEqual((code, err), (1, ""))
+        payload = json.loads(out)
+        self.assertEqual(payload["version"], "2.1.0")
+        run, = payload["runs"]
+        driver = run["tool"]["driver"]
+        self.assertEqual(driver["name"], "icslint")
+        self.assertEqual({rule["id"]: rule["shortDescription"]["text"]
+                          for rule in driver["rules"]},
+                         {rule: data[3] for rule, data in RULES.items()})
+
+        _, plain, _ = _run_cli([*args, "json"])
+        expected = json.loads(plain)["findings"]
+        self.assertEqual(len(run["results"]), len(expected))
+        for result, finding in zip(run["results"], expected):
+            self.assertEqual(result["ruleId"], finding["rule"])
+            self.assertEqual(result["level"], finding["severity"].lower())
+            self.assertIn(finding["message"], result["message"]["text"])
+            self.assertIn(finding["source"], result["message"]["text"])
+            location = result["locations"][0]["physicalLocation"]
+            self.assertEqual(location["artifactLocation"]["uri"],
+                             "examples/broken.ics")
+            self.assertEqual(location["artifactLocation"]["uriBaseId"],
+                             "%SRCROOT%")
+            self.assertEqual(location["region"]["startLine"], finding["line"])
+        self.assertEqual(run["originalUriBaseIds"]["%SRCROOT%"]["uri"],
+                         root.as_uri() + "/")
+
+    def test_sarif_absolute_uri_and_strict_exit(self):
+        with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / "calendar #1.ics"
+            path.write_bytes(_read(os.path.join(VIOLATIONS, "w01.ics")))
+            args = ["check", str(path), "--format", "sarif"]
+            root = Path(td) / "checkout"
+            root.mkdir()
+            with patch("icslint.cli.Path.cwd", return_value=root):
+                code, out, err = _run_cli(args)
+                self.assertEqual((code, err), (0, ""))
+                self.assertEqual(_run_cli([*args, "--strict"]), (1, out, ""))
+            result, = json.loads(out)["runs"][0]["results"]
+            location = result["locations"][0]["physicalLocation"]
+            self.assertEqual(location["artifactLocation"],
+                             {"uri": path.resolve().as_uri()})
+            self.assertTrue(location["artifactLocation"]["uri"].endswith(
+                "calendar%20%231.ics"))
+
+    def test_sarif_without_findings(self):
+        with tempfile.TemporaryDirectory() as empty:
+            for path in (VALID, empty):
+                with self.subTest(path=path):
+                    code, out, err = _run_cli(
+                        ["check", path, "--strict", "--format", "sarif"])
+                    self.assertEqual((code, err), (0, ""))
+                    self.assertEqual(json.loads(out)["runs"][0]["results"], [])
 
     def test_missing_path_exits_2_one_line_no_traceback(self):
         code, _out, err = _run_cli(["check", "/nonexistent/nope.ics"])
