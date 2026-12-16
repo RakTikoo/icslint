@@ -262,7 +262,7 @@ and components · **W** TEXT escaping.
 $ python3 run_tests.py
 ```
 
-The suite includes one violating fixture per rule (67, each checked to fire
+47 tests: one violating fixture per rule (67, each checked to fire
 exactly its own rule at the designed severity), a valid corpus of
 19 real-world-shaped files that must all produce zero findings,
 anti-rule fixtures pinning the legal constructs listed under
