@@ -81,6 +81,43 @@ This repo is also a composite GitHub Action: it installs icslint from this repo 
 
 Set `strict: "true"` to make warnings fail the step too, and `format: json` for machine-readable findings; the defaults are `"false"` and `text`.
 
+### Without the action
+
+A plain workflow installing icslint from GitHub and checking every `.ics` file in the repository:
+
+```yaml
+name: Lint calendars
+on: [push, pull_request]
+
+jobs:
+  icslint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install git+https://github.com/RakTikoo/icslint
+      - run: icslint check .
+```
+
+The step fails when icslint exits 1 (at least one error); add `--strict` to fail on warnings too, and `--format json` for machine-readable output. In the repo, `python3 -m icslint check examples/clean.ics` exits 0 and `python3 -m icslint check examples/broken.ics` exits 1.
+
+### Pre-commit
+
+Run icslint over the `.ics` files staged for commit, using the multi-path form:
+
+```sh
+icslint check $(git diff --cached --name-only --diff-filter=ACM -- '*.ics')
+```
+
+If no `.ics` file is staged the list is empty and `icslint check` with no paths is a usage error (exit 2), so guard the call in a hook:
+
+```sh
+files=$(git diff --cached --name-only --diff-filter=ACM -- '*.ics')
+[ -n "$files" ] && icslint check $files
+```
+
 ## Demo
 
 `examples/broken.ics` is a small calendar with five seeded defects.
