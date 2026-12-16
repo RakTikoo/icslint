@@ -28,9 +28,13 @@ Pass one or more files or folders. Folders are scanned recursively for
 icslint check examples/broken.ics
 icslint check examples/broken.ics examples/clean.ics
 icslint check path/to/calendars --format json
+icslint check path/to/calendars --format sarif
 ```
 
-`--format json` emits the same findings as JSON for CI tooling. `--strict` makes warnings fail the run as well as errors.
+`--format json` emits the same findings as JSON for CI tooling. `--format sarif`
+emits a SARIF 2.1.0 report for tools such as GitHub code scanning. Run from the
+repository root to get repository-relative paths. `--strict` makes warnings fail
+the run as well as errors.
 
 ## Reading the results
 

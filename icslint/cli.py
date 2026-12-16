@@ -6,8 +6,10 @@ import argparse
 import json
 import os
 import sys
+from pathlib import Path
+from urllib.parse import quote
 
-from .core import lint_file
+from .core import RULES, lint_file
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -25,7 +27,7 @@ def build_parser() -> argparse.ArgumentParser:
                        "for *.ics files")
     check.add_argument("--strict", action="store_true",
                        help="treat warnings as failures too (exit 1)")
-    check.add_argument("--format", choices=("text", "json"), default="text",
+    check.add_argument("--format", choices=("text", "json", "sarif"), default="text",
                        help="output format (default: text)")
     return p
 
@@ -49,6 +51,49 @@ def _collect_files(path: str):
                     found.append(os.path.join(root, name))
         return sorted(found)
     return None
+
+
+def _sarif_payload(findings):
+    root = Path.cwd().resolve()
+    root_uri = root.as_uri()
+    if not root_uri.endswith("/"):
+        root_uri += "/"
+    artifacts = {}
+    for filename in dict.fromkeys(f.file for f in findings):
+        path = Path(filename).resolve()
+        if path.is_relative_to(root):
+            artifacts[filename] = {
+                "uri": quote(path.relative_to(root).as_posix()),
+                "uriBaseId": "%SRCROOT%",
+            }
+        else:
+            artifacts[filename] = {"uri": path.as_uri()}
+    return {
+        "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+        "version": "2.1.0",
+        "runs": [{
+            "tool": {"driver": {
+                "name": "icslint",
+                "rules": [
+                    {"id": rule, "shortDescription": {"text": summary}}
+                    for rule, (_, _, _, summary) in RULES.items()
+                ],
+            }},
+            "originalUriBaseIds": {"%SRCROOT%": {"uri": root_uri}},
+            "results": [
+                {
+                    "ruleId": f.rule,
+                    "level": f.severity.lower(),
+                    "message": {"text": f"{f.message} ({f.source})"},
+                    "locations": [{"physicalLocation": {
+                        "artifactLocation": artifacts[f.file],
+                        "region": {"startLine": f.line},
+                    }}],
+                }
+                for f in findings
+            ],
+        }],
+    }
 
 
 def _run_check(args) -> int:
@@ -75,13 +120,15 @@ def _run_check(args) -> int:
               f"{exc.strerror or exc}",
               file=sys.stderr)
         return 2
-    if not files:
+    if not files and args.format != "sarif":
         print(f"icslint: no .ics files found under {', '.join(args.paths)}")
         return 0
     findings.sort(key=lambda f: f.sort_key())
     errors = sum(1 for f in findings if f.severity == "ERROR")
     warnings = sum(1 for f in findings if f.severity == "WARNING")
-    if args.format == "json":
+    if args.format == "sarif":
+        print(json.dumps(_sarif_payload(findings), indent=2))
+    elif args.format == "json":
         payload = {
             "files_checked": len(files),
             "errors": errors,

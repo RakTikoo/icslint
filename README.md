@@ -52,7 +52,7 @@ scoop install icslint
 ## Usage
 
 ```console
-$ icslint check <file-or-folder> [<file-or-folder> ...] [--strict] [--format text|json]
+$ icslint check <file-or-folder> [<file-or-folder> ...] [--strict] [--format text|json|sarif]
 ```
 
 - Pass any mix of files and folders, e.g. `icslint check examples/broken.ics examples/clean.ics`.
@@ -68,6 +68,8 @@ $ icslint check <file-or-folder> [<file-or-folder> ...] [--strict] [--format tex
   error (or any warning under `--strict`), `2` = usage error or
   unreadable input, always as a one-line message, never a traceback.
 - `--format json` emits the same findings as JSON for CI tooling.
+- `--format sarif` emits a SARIF 2.1.0 report for tools such as GitHub code
+  scanning. Run from the repository root to get repository-relative paths.
 
 ## Use in CI
 
@@ -79,7 +81,9 @@ This repo is also a composite GitHub Action: it installs icslint from this repo 
     path: calendars/
 ```
 
-Set `strict: "true"` to make warnings fail the step too, and `format: json` for machine-readable findings; the defaults are `"false"` and `text`.
+Set `strict: "true"` to make warnings fail the step too. Use `format: json` or
+`format: sarif` for machine-readable findings. The defaults are `"false"` and
+`text`.
 
 ## Demo
 
@@ -258,7 +262,7 @@ and components · **W** TEXT escaping.
 $ python3 run_tests.py
 ```
 
-44 tests: one violating fixture per rule (67, each checked to fire
+47 tests: one violating fixture per rule (67, each checked to fire
 exactly its own rule at the designed severity), a valid corpus of
 19 real-world-shaped files that must all produce zero findings,
 anti-rule fixtures pinning the legal constructs listed under
@@ -266,7 +270,7 @@ anti-rule fixtures pinning the legal constructs listed under
 independent code review found (including a 2000-level-deep
 duplicate-timezone file that must produce findings, never a
 traceback), and the CLI contract (exit codes, `--strict`,
-JSON output, recursive folder scanning).
+JSON and SARIF output, recursive folder scanning).
 
 ## License
 
