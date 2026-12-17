@@ -115,7 +115,9 @@ If no `.ics` file is staged the list is empty and `icslint check` with no paths 
 
 ```sh
 files=$(git diff --cached --name-only --diff-filter=ACM -- '*.ics')
-[ -n "$files" ] && icslint check $files
+if [ -n "$files" ]; then
+  icslint check $files
+fi
 ```
 
 ## Demo
