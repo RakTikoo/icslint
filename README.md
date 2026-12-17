@@ -1,5 +1,7 @@
 # icslint — lint an iCalendar (.ics) file against RFC 5545 and documented importer failures
 
+<p align="center"><img src="docs/icon.png" width="120" alt="icslint icon"></p>
+
 [![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/RakTikoo/icslint)
 
 **Check an `.ics` file against the requirements RFC 5545 actually states and the import failures Google, Outlook and Apple Calendar are documented to have — locally, in batch, in CI — and say nothing about anything that cannot be proven from the file alone.**
