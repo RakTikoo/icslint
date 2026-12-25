@@ -6,6 +6,8 @@
 
 **Check an `.ics` file against the requirements RFC 5545 actually states and the import failures Google, Outlook and Apple Calendar are documented to have — locally, in batch, in CI — and say nothing about anything that cannot be proven from the file alone.**
 
+See [CHANGELOG.md](CHANGELOG.md) for what changed since the last release.
+
 
 ![icslint terminal demo](docs/demo.gif)
 
