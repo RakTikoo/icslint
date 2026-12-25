@@ -14,8 +14,10 @@ icslint checks `.ics` files against the requirements RFC 5545 actually states, p
 ## Install
 
 ```bash
-pip install git+https://github.com/RakTikoo/icslint
+pip install icslint
 ```
+
+From source: `pip install git+https://github.com/RakTikoo/icslint`
 
 This provides the `icslint` command.
 

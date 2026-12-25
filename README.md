@@ -12,8 +12,10 @@
 ## Install
 
 ```console
-$ pip install git+https://github.com/RakTikoo/icslint
+$ pip install icslint
 ```
+
+From source: `pip install git+https://github.com/RakTikoo/icslint`
 
 Needs Python 3.10+. Zero dependencies. Everything runs **offline**,
 on your machine: no upload, no network, no timezone database.
