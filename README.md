@@ -8,7 +8,6 @@
 
 See [CHANGELOG.md](CHANGELOG.md) for what changed since the last release.
 
-
 ![icslint terminal demo](docs/demo.gif)
 
 ## Install
