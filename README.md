@@ -131,6 +131,7 @@ jobs:
       - run: pip install git+https://github.com/RakTikoo/icslint
       - run: icslint check calendars --format sarif > icslint.sarif
       - uses: github/codeql-action/upload-sarif@v3
+        if: always()
         with:
           sarif_file: icslint.sarif
 ```
