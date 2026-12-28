@@ -112,6 +112,32 @@ jobs:
 
 The step fails when icslint exits 1 (at least one error); add `--strict` to fail on warnings too, and `--format json` for machine-readable output. In the repo, `python3 -m icslint check examples/clean.ics` exits 0 and `python3 -m icslint check examples/broken.ics` exits 1.
 
+### Uploading SARIF to GitHub code scanning
+
+To show the findings in GitHub's code scanning dashboard, write the SARIF report to a file and upload it with GitHub's SARIF upload action:
+
+```yaml
+name: Lint calendars
+on: [push, pull_request]
+
+jobs:
+  icslint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install git+https://github.com/RakTikoo/icslint
+      - run: icslint check calendars --format sarif > icslint.sarif
+      - uses: github/codeql-action/upload-sarif@v3
+        if: always()
+        with:
+          sarif_file: icslint.sarif
+```
+
+Run `icslint` from the repository root, as the Usage section notes for SARIF reports, so the paths in the report are repository-relative and the upload step can match them to files in the repository.
+
 ### Pre-commit
 
 Run icslint over the `.ics` files staged for commit, using the multi-path form:
