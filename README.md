@@ -123,6 +123,8 @@ on: [push, pull_request]
 jobs:
   icslint:
     runs-on: ubuntu-latest
+    permissions:
+      security-events: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -135,6 +137,8 @@ jobs:
         with:
           sarif_file: icslint.sarif
 ```
+
+The upload step needs `security-events: write` permission to publish findings to GitHub code scanning; without it, the upload fails when a workflow uses the default restricted permissions.
 
 Run `icslint` from the repository root, as the Usage section notes for SARIF reports, so the paths in the report are repository-relative and the upload step can match them to files in the repository.
 
