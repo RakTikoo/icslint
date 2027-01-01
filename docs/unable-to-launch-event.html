@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/png" href="icon.png">
+<title>Google Calendar says 'Unable to launch event' — icslint by RakTikoo</title>
+<meta name="description" content="Google Calendar's 'Unable to launch event' failure has a documented cause: a VEVENT with no DTSTAMP. Why the line is required, how to spot its absence in an .ics file, and the check that names the line before an importer does.">
+<style>
+  body { font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; line-height: 1.55; color: #1a1a1a; max-width: 44rem; margin: 2rem auto; padding: 0 1rem; }
+  h1 { font-size: 1.7rem; line-height: 1.25; }
+  h2 { font-size: 1.2rem; margin-top: 2rem; }
+  code { background: #f0f0f0; padding: 0.1em 0.3em; border-radius: 3px; font-size: 0.92em; }
+  pre { background: #f6f6f6; padding: 0.8rem 1rem; border-radius: 6px; overflow-x: auto; }
+  pre code { background: none; padding: 0; }
+  table { border-collapse: collapse; margin: 1rem 0; }
+  th, td { border: 1px solid #ccc; padding: 0.35rem 0.7rem; text-align: left; }
+  footer { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid #ddd; font-size: 0.9rem; color: #555; }
+  a { color: #0b5cad; }
+</style>
+</head>
+<body>
+
+<h1>Google Calendar says 'Unable to launch event'</h1>
+
+<p>An <code>.ics</code> file that looks fine, an import that fails
+with <em>Unable to launch event</em> — and no hint about which line
+is at fault. The documented cause is a small one: the event has no
+<code>DTSTAMP</code>. This page is that failure in detail, with
+<a href="https://github.com/RakTikoo/icslint">icslint by
+RakTikoo</a> as the check that finds it before an importer does.</p>
+
+<h2>Why the line is required</h2>
+
+<p><code>DTSTAMP</code> is the date and time the iCalendar object
+itself was created — not when the event happens. RFC 5545 requires
+it in every <code>VEVENT</code>, <code>VTODO</code>,
+<code>VJOURNAL</code> and <code>VFREEBUSY</code> component
+(§3.6.1–§3.6.4; the property itself is §3.8.7.2), and it must be in
+UTC form, ending in <code>Z</code>. Hand-written files and small
+generators are where it goes missing: the event times look
+complete, so nothing about the file feels unfinished — but the one
+line that says when the file was made is not there, and Google
+Calendar refuses the event over it.</p>
+
+<h2>How to spot it</h2>
+
+<p>Open the <code>.ics</code> file as text and look inside each
+<code>BEGIN:VEVENT</code> … <code>END:VEVENT</code> block for a
+line starting <code>DTSTAMP:</code>. If a block has
+<code>UID</code>, <code>DTSTART</code> and <code>DTEND</code> but
+no <code>DTSTAMP</code>, that is the failure. The fix is one line
+per component, in UTC form — for example
+<code>DTSTAMP:20270101T120000Z</code> — added by the generator that
+produced the file, if there is one.</p>
+
+<h2>The check</h2>
+
+<p>icslint's rule V02 is exactly this. On a one-event file whose
+event has no <code>DTSTAMP</code>, a real run prints:</p>
+
+<pre><code>$ icslint check event.ics
+event.ics:4: ERROR V02 [VEVENT[UID=demo-1@example.com]] This VEVENT has no DTSTAMP. Every VEVENT, VTODO, VJOURNAL and VFREEBUSY must include one — a missing DTSTAMP is the documented cause of Google Calendar's 'Unable to launch event' failure. (RFC 5545 §3.6.1–§3.6.4 ABNFs; §3.8.7.2; importer behaviour: Terence Eden, Jul 2026 (missing DTSTAMP is the documented cause of Google's 'Unable to launch event'))
+icslint: 1 file checked, 1 error, 0 warnings
+$ echo $?
+1</code></pre>
+
+<p>The finding names the file, the physical line, the component,
+the rule, and its source — an RFC 5545 section, or a named importer
+source labelled <em>Importer behaviour</em>. The check is offline
+and deterministic: nothing leaves your machine, and the same file
+always gets the same answer. The general procedure, with a file
+carrying five seeded defects, is on the
+<a href="check-an-ics-file.html">how to check an .ics file</a>
+page. Install it with:</p>
+
+<pre><code>pip install icslint</code></pre>
+
+<h2>Honest limits</h2>
+
+<p>icslint checks form, not the calendar the form describes: it
+never expands an RRULE into instances, never judges VTIMEZONE
+transition semantics, and never edits your file. Some absences are
+legal and deliberately silent — a missing <code>SUMMARY</code> or
+<code>DTEND</code>, and floating times (a <code>DTSTART</code> with
+no timezone is a form the spec allows) produce no findings, so a
+clean result means the file's form is provably sound, not that
+every event is sensible. The full limits list is on the
+<a href="index.html">index page</a>; the rule and test numbers are
+on the <a href="numbers.html">measured results</a> page.</p>
+
+<footer>
+  <p><a href="https://github.com/RakTikoo/icslint">icslint by RakTikoo</a> — free and open source (MIT)</p>
+</footer>
+
+</body>
+</html>
