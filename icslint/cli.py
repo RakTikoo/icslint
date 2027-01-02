@@ -9,7 +9,9 @@ import sys
 from pathlib import Path
 from urllib.parse import quote
 
+from . import __version__
 from .core import RULES, lint_file
+from .report import build_html_report
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -27,8 +29,9 @@ def build_parser() -> argparse.ArgumentParser:
                        "for *.ics files")
     check.add_argument("--strict", action="store_true",
                        help="treat warnings as failures too (exit 1)")
-    check.add_argument("--format", choices=("text", "json", "sarif"), default="text",
-                       help="output format (default: text)")
+    check.add_argument("--format", choices=("text", "json", "sarif", "html"), default="text",
+                       help="output format (default: text); html prints one "
+                       "self-contained shareable report page")
     return p
 
 
@@ -126,7 +129,29 @@ def _run_check(args) -> int:
     findings.sort(key=lambda f: f.sort_key())
     errors = sum(1 for f in findings if f.severity == "ERROR")
     warnings = sum(1 for f in findings if f.severity == "WARNING")
-    if args.format == "sarif":
+    if args.format == "html":
+        artefact_parts = []
+        for path in files:
+            try:
+                with open(path, encoding="utf-8", errors="replace") as fh:
+                    artefact_parts.append(f"--- {path} ---\n" + fh.read(20000))
+            except OSError:
+                artefact_parts.append(f"--- {path} ---\n(could not re-read)")
+        print(build_html_report(
+            tool="icslint", version=__version__,
+            repo_url="https://github.com/RakTikoo/icslint",
+            verdict_label="FAIL" if errors else "PASS",
+            verdict_class="invalid" if errors else "valid",
+            summary=(f"Checked {len(files)} file(s): {errors} error(s), "
+                     f"{warnings} warning(s)."),
+            findings=[
+                (f.severity.lower(), f.rule,
+                 f"{f.file}:{f.line} [{f.component}] {f.message} ({f.source})")
+                for f in findings
+            ],
+            artefact_label="File(s) checked",
+            artefact_text="\n\n".join(artefact_parts)))
+    elif args.format == "sarif":
         print(json.dumps(_sarif_payload(findings), indent=2))
     elif args.format == "json":
         payload = {

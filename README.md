@@ -349,3 +349,7 @@ JSON and SARIF output, recursive folder scanning).
 ## License
 
 MIT — see `LICENSE`.
+
+## Shareable HTML report
+
+`icslint check FILE --format html` prints one self-contained HTML report page instead of text — the verdict, every finding in plain words, and the file that was checked, with the date and tool version. Redirect it to a file (`> report.html`) to save or share it.

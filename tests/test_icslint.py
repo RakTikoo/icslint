@@ -517,3 +517,27 @@ class TestCli(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestHtmlReport(unittest.TestCase):
+    def _run_html(self, name):
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            code = main(["check", os.path.join(EXAMPLES, name),
+                         "--format", "html"])
+        return code, buf.getvalue()
+
+    def test_html_report_broken_is_self_contained_fail(self):
+        code, page = self._run_html("broken.ics")
+        self.assertEqual(code, 1)
+        self.assertTrue(page.startswith("<!DOCTYPE html>"))
+        self.assertIn("icslint report", page)
+        self.assertIn("FAIL", page)
+        self.assertIn("BEGIN:VCALENDAR", page)
+        self.assertNotIn("<script", page)
+
+    def test_html_report_clean_passes(self):
+        code, page = self._run_html("clean.ics")
+        self.assertEqual(code, 0)
+        self.assertIn("PASS", page)
+        self.assertIn("No findings.", page)
