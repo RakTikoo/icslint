@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Measured results — icslint by RakTikoo</title>
+<meta name="description" content="icslint's own numbers from a run anyone can repeat: 67 rules, 49 tests passing, 67 violating fixtures each firing exactly its own rule, and a 19-file valid corpus that must produce zero findings.">
+<style>
+  body { font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; line-height: 1.55; color: #1a1a1a; max-width: 44rem; margin: 2rem auto; padding: 0 1rem; }
+  h1 { font-size: 1.7rem; line-height: 1.25; }
+  h2 { font-size: 1.2rem; margin-top: 2rem; }
+  code { background: #f0f0f0; padding: 0.1em 0.3em; border-radius: 3px; font-size: 0.92em; }
+  pre { background: #f6f6f6; padding: 0.8rem 1rem; border-radius: 6px; overflow-x: auto; }
+  pre code { background: none; padding: 0; }
+  table { border-collapse: collapse; margin: 1rem 0; }
+  th, td { border: 1px solid #ccc; padding: 0.35rem 0.7rem; text-align: left; }
+  footer { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid #ddd; font-size: 0.9rem; color: #555; }
+  a { color: #0b5cad; }
+</style>
+</head>
+<body>
+
+<h1>Measured results: icslint on its own corpus</h1>
+
+<p>These are icslint's own numbers, from a run anyone can repeat.
+icslint checks an <code>.ics</code> file — or every <code>.ics</code>
+file in a folder, scanned recursively — locally against the
+requirements RFC 5545 actually states and the import failures Google,
+Outlook and Apple Calendar are documented to have, and reports every
+finding with the file, the line, the rule ID and its source. This
+page reports only what was measured on icslint's own fixtures. It
+makes no claim about any other tool.</p>
+
+<p>You can also <a href="check.html">check a calendar file in your
+browser</a> — no install, nothing uploaded: the real icslint checker
+runs on that page.</p>
+
+<table>
+  <tr><th>Run</th><th>Value</th></tr>
+  <tr><td>Corpus</td><td>the project's own fixtures and shipped examples (see Method)</td></tr>
+  <tr><td>Date of the recorded run</td><td>2027-01-01</td></tr>
+  <tr><td>Result</td><td><strong>49 of 49 tests passed; 0 failures</strong></td></tr>
+</table>
+
+<h2>The rule set</h2>
+
+<table>
+  <tr><th>Measure</th><th>Count</th></tr>
+  <tr><td>Rules</td><td>67</td></tr>
+  <tr><td>Error-severity rules</td><td>58</td></tr>
+  <tr><td>Warning-severity rules</td><td>9</td></tr>
+</table>
+
+<p>Every rule cites RFC 5545 or a named, dated importer source, and
+the two are never blended silently: importer-sourced findings are
+labelled as such in the output. Rule groups: <strong>S</strong>
+serialisation · <strong>C</strong> VCALENDAR envelope ·
+<strong>V</strong> required properties · <strong>D</strong> date/time
+values · <strong>E</strong> DTEND and DURATION · <strong>T</strong>
+TZID and VTIMEZONE · <strong>R</strong> RRULE · <strong>X</strong>
+recurrence-adjacent · <strong>O</strong> other typed values ·
+<strong>W</strong> TEXT escaping. The counts above are the
+<code>RULES</code> table in the source, counted on 2027-01-01.</p>
+
+<h2>The test suite, the fixtures and the examples</h2>
+
+<pre><code>$ python3 run_tests.py
+Ran 49 tests — OK
+
+$ icslint check tests/fixtures/valid
+icslint: 19 files checked, no findings
+
+$ icslint check examples/clean.ics
+icslint: 1 file checked, no findings — exit 0
+
+$ icslint check examples/broken.ics
+icslint: 1 file checked, 4 errors, 1 warning — exit 1</code></pre>
+
+<table>
+  <tr><th>Fixture set</th><th>Files</th><th>Requirement</th></tr>
+  <tr><td>Violating fixtures</td><td>67</td><td>One per rule; each must fire exactly its own rule, at the designed severity.</td></tr>
+  <tr><td>Valid corpus</td><td>19</td><td>Real-world-shaped valid files must all produce zero findings.</td></tr>
+  <tr><td>Regression fixtures</td><td>7</td><td>Pin behaviour that earlier versions got wrong.</td></tr>
+</table>
+
+<p>The fixture folders hold 93 files in total (67 + 19 + 7),
+counted in the tree on 2027-01-01. The 49 tests also cover the
+shareable HTML report (<code>--format html</code>), which is
+self-contained and carries a “Checked by icslint” line.</p>
+
+<p>The zero-findings requirement on the valid corpus is the tested
+guarantee behind the linter's deliberate silences: a missing SUMMARY,
+a missing DTEND, floating times, lowercase property names,
+<code>X-</code> properties and the other legal constructs listed in
+the repository are checked to stay silent, not merely expected to.</p>
+
+<h2>Method</h2>
+
+<p>The numbers on this page were produced by running the tool's own
+test suite, its valid-corpus folder and its two shipped examples in
+the project source tree on the date above, and by counting the
+<code>RULES</code> table and the fixture folders in that tree.
+Re-run it yourself:</p>
+
+<pre><code>git clone https://github.com/RakTikoo/icslint
+cd icslint
+python3 run_tests.py
+icslint check examples/clean.ics
+icslint check examples/broken.ics</code></pre>
+
+<h2>Honest limits</h2>
+
+<ul>
+  <li><strong>No recall figure exists.</strong> There is no labelled corpus of real-world broken <code>.ics</code> files to measure detection against, so none is claimed.</li>
+  <li><strong>Recurrence and timezone semantics are out of scope by design</strong> — no RRULE expansion, no judgement of whether a timezone offset is correct or a local time falls in a DST gap — so no number here says anything about them.</li>
+  <li><strong>It reports; it never edits your file.</strong> Nothing is uploaded: the check runs on your machine, offline, with no timezone database.</li>
+  <li>The fixture corpus is the project's own. It pins the behaviour the rules describe; it is not independent evidence about files in the wild.</li>
+  <li><strong>Our numbers only.</strong> This page reports icslint's measured behaviour on icslint's corpus. It makes no claim about any other tool.</li>
+</ul>
+
+<h2>Install</h2>
+
+<pre><code>pip install git+https://github.com/RakTikoo/icslint
+icslint check &lt;file-or-folder&gt;</code></pre>
+
+<p>Requires Python 3.10+. No dependencies — standard library only.</p>
+
+<footer>
+  <p><a href="https://github.com/RakTikoo/icslint">icslint by RakTikoo</a> — free and open source (MIT)</p>
+</footer>
+
+</body>
+</html>
